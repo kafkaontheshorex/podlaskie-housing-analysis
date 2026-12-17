@@ -1,0 +1,95 @@
+# import libraries
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+import pandas as pd
+from scipy import stats
+from pathlib import Path
+
+
+krok3 = pd.read_excel(
+    "project.xlsx",
+    sheet_name="krok3",
+    usecols="J:O",
+    skiprows=14,
+    nrows=14
+)
+print(krok3)
+
+# Sturges' rule: number of bins n = 1 + 3.322 * log10(N)
+def make_bins(df, column):
+    x = df[column] # values to be split into bins
+    N = len(krok3['Liczba porządkowa:'])  # number of observations
+    n = int(np.ceil(1 + 3.322 * np.log10(N))) # number of bins
+     # bin width = range / number of bins, rounded up to the nearest 10
+    h = int(np.ceil(((x.max() - x.min()) / n) /  10) * 10) # width before rounding = 304.6 -> rounded up to 310
+
+    print(f"Liczba obserwacji: {N}")
+    print(f"Liczba przedziałów klasowych według reguły Sturgesa: {n}")
+    print(f"Szerokość przedziału klasowego: {h}")
+
+     # np.arange(start, stop, step) <- returns a 1D array
+    # edges run from 0 to max + h, so the last bin always includes the maximum value
+    return np.arange(0, x.max() + h, h)
+
+# build a table of bin intervals and the number of observations in each
+def edges_info (df, column, bins):
+    counts, edges = np.histogram(df[column], bins = bins)   # counts per bin and bin edges
+
+    info = pd.DataFrame({
+        "Edge": [f"{edges[i]}-{edges[i+ 1]}" for i in range(len(counts))],
+        "Counts": counts
+    })
+    return info
+
+
+
+def plot_permits_hist(
+    x,
+    title,
+    xlabel,
+    ylabel
+):
+    fig, ax = plt.subplots(figsize = (9, 5.5))
+    sns.set_style("ticks")
+    g = sns.histplot(
+        x=x,
+        data=krok3,
+        bins=bins,
+        alpha=1,
+        edgecolor="black",
+        ax = ax
+    )
+
+    # title and axis labels 
+    g.set_title(
+        "Rozkład liczby pozwoleń na budowę i zgłoszeń budowy z projektem\nbudowlanym w powiatach woj. podlaskiego (2025)",
+        fontweight="bold",
+        y = 1.03
+    )
+    g.set(
+        xlabel="Przedział liczby mieszkań",
+        ylabel="Ćzęstość występowania",
+        xticks=bins,
+        yticks=range(0, 13, 1),
+        ylim=(0, 13)
+    
+    )
+    g.set_axisbelow(True)
+    
+    # grid
+    g.grid(axis="y", linestyle="--", alpha=0.4)
+    return g
+
+
+col = 'POZWOLENIA WYDANE NA BUDOWĘ I ZGŁOSZENIA BUDOWY Z PROJEKTEM BUDOWLANYM'
+bins = make_bins(krok3, col)
+print(20 * '-')
+print(edges_info(krok3, col, bins))
+plot_permits_hist(
+    "POZWOLENIA WYDANE NA BUDOWĘ I ZGŁOSZENIA BUDOWY Z PROJEKTEM BUDOWLANYM",
+    "Rozkład liczby pozwoleń na budowę i zgłoszeń budowy z projektem\nbudowlanym w powiatach woj. podlaskiego (2025)",
+    "Przedział liczby mieszkań",
+    "Ćzęstość występowania"
+);
+plt.show()
